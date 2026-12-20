@@ -14,6 +14,11 @@ export class MeetbotMCPStreamable {
   private server: McpServer;
   private transports: Map<string, StreamableHTTPServerTransport> = new Map();
   private clients: Map<string, MeetbotClient> = new Map();
+  private lastSeen: Map<string, number> = new Map();
+
+  // Directory crawlers and liveness probes open a session and never send
+  // DELETE, so without expiry every session they open is held forever.
+  static readonly SESSION_IDLE_MS = 60 * 60 * 1000;
 
   constructor() {
     this.server = new McpServer({
@@ -477,12 +482,30 @@ export class MeetbotMCPStreamable {
     });
   }
 
+  closeIdleSessions(now: number = Date.now()): void {
+    for (const [sid, seen] of this.lastSeen) {
+      if (now - seen < MeetbotMCPStreamable.SESSION_IDLE_MS) continue;
+      const transport = this.transports.get(sid);
+      this.transports.delete(sid);
+      this.clients.delete(sid);
+      this.lastSeen.delete(sid);
+      void transport?.close();
+    }
+  }
+
   /**
    * Create Express app with MCP endpoints
    */
   createApp(): express.Application {
     const app = express();
     app.use(express.json());
+
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      const sid = req.headers['mcp-session-id'];
+      if (typeof sid === 'string' && this.lastSeen.has(sid)) this.lastSeen.set(sid, Date.now());
+      next();
+    });
+    setInterval(() => this.closeIdleSessions(), 60 * 1000).unref();
 
     // CORS configuration
     app.use((req: Request, res: Response, next: NextFunction) => {
@@ -717,7 +740,8 @@ export class MeetbotMCPStreamable {
             onsessioninitialized: (sessionId) => {
               console.log(`🔍 Session initialized with ID: ${sessionId}`);
               this.transports.set(sessionId, transport!);
-              
+              this.lastSeen.set(sessionId, Date.now());
+
               // Check for Authorization header and auto-configure if present
               const authHeader = req.headers.authorization;
               if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -743,6 +767,7 @@ export class MeetbotMCPStreamable {
               console.log(`🔍 Transport closed for session ${sid}, removing from transports map`);
               this.transports.delete(sid);
               this.clients.delete(sid);
+              this.lastSeen.delete(sid);
             }
           };
 
