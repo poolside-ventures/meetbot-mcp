@@ -3,7 +3,8 @@ import { MeetbotConfig } from '../types';
 
 // Mock axios
 jest.mock('axios');
-const mockAxios = require('axios');
+import axios from 'axios';
+const mockAxios = axios as unknown as { create: jest.Mock };
 
 describe('MeetbotClient', () => {
   let client: MeetbotClient;
