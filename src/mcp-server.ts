@@ -207,7 +207,7 @@ export class MeetbotMCPServer {
       try {
         switch (name) {
           case 'get_scheduling_pages':
-            return await this.handleGetSchedulingPages(args);
+            return await this.handleGetSchedulingPages();
 
           case 'get_page_info':
             return await this.handleGetPageInfo(args);
@@ -219,10 +219,10 @@ export class MeetbotMCPServer {
             return await this.handleBookMeeting(args);
 
           case 'health_check':
-            return await this.handleHealthCheck(args);
+            return await this.handleHealthCheck();
 
           case 'list_webhooks':
-            return await this.handleListWebhooks(args);
+            return await this.handleListWebhooks();
 
           case 'set_webhook':
             return await this.handleSetWebhook(args);
@@ -247,7 +247,7 @@ export class MeetbotMCPServer {
     });
   }
 
-  private async handleGetSchedulingPages(_args: any): Promise<any> {
+  private async handleGetSchedulingPages(): Promise<any> {
     if (!this.client) {
       throw new Error('Meet.bot client not configured. Set MEETBOT_AUTH_TOKEN when running the server (stdio mode), or use the HTTP server with Authorization: Bearer <token> header.');
     }
@@ -322,7 +322,7 @@ export class MeetbotMCPServer {
     };
   }
 
-  private async handleHealthCheck(_args: any): Promise<any> {
+  private async handleHealthCheck(): Promise<any> {
     if (!this.client) {
       throw new Error('Meet.bot client not configured. Set MEETBOT_AUTH_TOKEN when running the server (stdio mode), or use the HTTP server with Authorization: Bearer <token> header.');
     }
@@ -340,7 +340,7 @@ export class MeetbotMCPServer {
     };
   }
 
-  private async handleListWebhooks(_args: any): Promise<any> {
+  private async handleListWebhooks(): Promise<any> {
     if (!this.client) {
       throw new Error('Meet.bot client not configured. Set MEETBOT_AUTH_TOKEN when running the server (stdio mode), or use the HTTP server with Authorization: Bearer <token> header.');
     }
